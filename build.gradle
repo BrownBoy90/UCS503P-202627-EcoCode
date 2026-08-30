@@ -2,6 +2,9 @@ plugins {
     id 'java'
 }
 
+layout.buildDirectory.set(file("${System.getProperty('user.home')}/.gradle-builds/EcoCode-m8-buildEngine"))
+
+
 group = 'org.example'
 version = '1.0-SNAPSHOT'
 
@@ -10,25 +13,40 @@ repositories {
 }
 
 dependencies {
-    testImplementation platform('org.junit:junit-bom:6.0.0')
+    // JavaParser — parses Java source files into an Abstract Syntax Tree (AST).
+    // The symbol-solver-core variant also resolves what each symbol (variable,
+    // method, type) actually refers to in the wider project.
+    implementation 'com.github.javaparser:javaparser-symbol-solver-core:3.28.2'
+
+    // JUnit 5 BOM (Bill of Materials) — ensures all JUnit 5 libraries we pull in
+    // use compatible versions automatically.
+    // NOTE: JUnit 6 does NOT exist. Only use 5.x versions here.
+    testImplementation platform('org.junit:junit-bom:5.10.0')
+
+    // JUnit Jupiter — the modern JUnit 5 API for writing tests (@Test, @BeforeEach, etc.)
     testImplementation 'org.junit.jupiter:junit-jupiter'
+
+    // JUnit Platform Launcher — needed by Gradle to discover and execute JUnit 5 tests.
     testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
-    implementation 'com.github.javaparser:javaparser-symbol-solver-core:3.28.2' // Allows you to parse code into an Abstract Syntax tree and figure out exactly what symbols mean(e.g. finding where a variable is or what type a method returns) // implementation means this library is required for application to run.
-    testImplementation platform('org.junit:junit-bom:5.10.0') // Adds JUnit5 BOM(bill of materials), test implementation means this only applies to test files. platform() method tells gradle to use this simply to manage and align version for any JUnit libraries we use to ensure compatibility.
-
-//    BOM - A Configuration file that contains dependencies and their versions, it ensures that if a project uses multiple libraries from the same family they all work together without conflicts
-
-//  JUnit is a framework to write and run tests in java
-
-    testImplementation 'org.junit.jupiter:junit-jupiter' // standard framework for writing unit test in JUnit5.
 }
 
-// Gradle is a build automation tool used to compile code and download dependencies and package applications for deployment
-
-// JUnit has three parts : Platform, Vintage(Used for older tests), Jupiter(Used for modern test)
+// BOM  — A "Bill of Materials" config file that lists a family of libraries
+//         with pre-aligned versions so they always work together.
+// JUnit — A framework for writing and running automated tests in Java.
+//         JUnit 5 has three layers: Platform (runs tests), Vintage (old tests),
+//         Jupiter (modern tests — this is what we use).
+// Gradle — A build-automation tool that compiles code, downloads dependencies,
+//           runs tests, and packages the application.
+// JavaParser — Turns Java source code into a structured tree (AST) that code
+//              can navigate and query programmatically.
 
 test {
     useJUnitPlatform()
 }
 
-// Java Parser will give AST Representation of Java source code
+tasks.register('runM8Test', JavaExec) {
+    group = 'application'
+    description = 'Runs the M8TestMain test driver'
+    classpath = sourceSets.main.runtimeClasspath
+    mainClass = 'com.ecocode.build.M8TestMain'
+}

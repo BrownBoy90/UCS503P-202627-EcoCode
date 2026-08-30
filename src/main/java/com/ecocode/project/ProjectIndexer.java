@@ -25,8 +25,16 @@ public class ProjectIndexer {
                                 lineCount = lines.count();
                             }
 
+                            // Normalise separators to forward-slash before
+                            // checking, because on Windows path.toString()
+                            // uses backslashes (\) so "/test/" would never
+                            // match.  Replacing \ with / makes this work on
+                            // both Windows and Unix/macOS.
+                            String normalizedPath =
+                                    path.toString().replace('\\', '/');
+
                             boolean isTestFile =
-                                    path.toString().contains("/test/");
+                                    normalizedPath.contains("/test/");
 
                             files.add(
                                     new JavaFileInfo(
