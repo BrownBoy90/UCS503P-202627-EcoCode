@@ -22,7 +22,7 @@ public class BuildEngineTest {
         Path projectPath = Path.of(SUCCESSFUL_PROJECT_PATH);
         assertTrue(Files.exists(projectPath), "Successful target project must exist at: " + SUCCESSFUL_PROJECT_PATH);
 
-        BuildEngine engine = new BuildEngine();
+        BuildEngine engine = new BuildEngine(ExecutionMode.LOCAL);
         BuildResult result = engine.runBuild(projectPath);
 
         assertNotNull(result, "BuildResult should not be null");
@@ -53,7 +53,7 @@ public class BuildEngineTest {
         );
         Files.writeString(appTestPath, modifiedContent);
 
-        BuildEngine engine = new BuildEngine();
+        BuildEngine engine = new BuildEngine(ExecutionMode.LOCAL);
         BuildResult result = engine.runBuild(tempDir);
 
         assertNotNull(result, "BuildResult should not be null");
@@ -68,7 +68,7 @@ public class BuildEngineTest {
         Path nonexistentPath = Path.of("C:\\nonexistent_project_path_xyz_" + System.currentTimeMillis());
         assertFalse(Files.exists(nonexistentPath), "Non-existent path must not exist");
 
-        BuildEngine engine = new BuildEngine();
+        BuildEngine engine = new BuildEngine(ExecutionMode.LOCAL);
         BuildResult result = engine.runBuild(nonexistentPath);
 
         assertNotNull(result, "BuildResult should not be null");

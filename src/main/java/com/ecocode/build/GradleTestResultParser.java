@@ -25,6 +25,11 @@ public class GradleTestResultParser {
                 .resolve("test-results")
                 .resolve("test");
 
+        // If the standard nested path doesn't exist, check if projectPath itself contains results directly (e.g. extracted from container)
+        if (!Files.exists(testResultsPath) && Files.exists(projectPath)) {
+            testResultsPath = projectPath;
+        }
+
         System.out.println();
         System.out.println("Test results folder:");
         System.out.println(testResultsPath);

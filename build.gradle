@@ -50,3 +50,10 @@ tasks.register('runM8Test', JavaExec) {
     classpath = sourceSets.main.runtimeClasspath
     mainClass = 'com.ecocode.build.M8TestMain'
 }
+
+tasks.register('runM9Test', JavaExec) {
+    group = 'application'
+    description = 'Runs the M9TestMain Docker test driver'
+    classpath = sourceSets.main.runtimeClasspath
+    mainClass = 'com.ecocode.build.M9TestMain'
+}

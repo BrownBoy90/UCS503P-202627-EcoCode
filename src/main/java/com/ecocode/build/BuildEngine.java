@@ -1,106 +1,82 @@
 package com.ecocode.build;
 
-import java.io.BufferedReader;
-import java.io.InputStreamReader;
-import java.nio.file.Files;
 import java.nio.file.Path;
-import java.util.ArrayList;
-import java.util.List;
 
 /**
- * BuildEngine — the core of EcoCode's M8 milestone.
+ * BuildEngine — the core build and test execution engine for EcoCode.
  *
- * <p>Responsibility: take a path to a Gradle-based Java project, run
- * {@code gradlew test} on it in a sub-process, capture the output,
- * and hand the results to {@link GradleTestResultParser} which reads the
- * JUnit XML files Gradle writes to {@code build/test-results/test/}.
+ * <p>Supports both isolated containerized execution via Docker (M9)
+ * and direct host execution (M8 fallback).
  */
 public class BuildEngine {
 
+    private final ExecutionMode defaultMode;
+    private final ExecutionOptions defaultOptions;
+
+    public BuildEngine() {
+        this(ExecutionMode.DOCKER, new ExecutionOptions());
+    }
+
+    public BuildEngine(ExecutionMode defaultMode) {
+        this(defaultMode, new ExecutionOptions());
+    }
+
+    public BuildEngine(ExecutionMode defaultMode, ExecutionOptions defaultOptions) {
+        this.defaultMode = defaultMode;
+        this.defaultOptions = defaultOptions;
+    }
+
+    /**
+     * Primary entry point preserving existing M8 public API.
+     * Executes the target project using the default execution mode.
+     */
     public BuildResult runBuild(Path projectPath) {
+        return runBuild(projectPath, this.defaultMode, this.defaultOptions);
+    }
 
-        long startTime = System.currentTimeMillis();
-        StringBuilder output = new StringBuilder();
-        boolean success = false;
+    /**
+     * Executes the target project with the specified execution mode.
+     */
+    public BuildResult runBuild(Path projectPath, ExecutionMode mode) {
+        return runBuild(projectPath, mode, this.defaultOptions);
+    }
 
-        try {
-            System.out.println("Checking target project...");
-
-            if (!Files.exists(projectPath)) {
-                System.out.println("ERROR: Target project folder does not exist: " + projectPath);
-                return new BuildResult(false, 0, 0, 0, 0, "Target project does not exist.");
+    /**
+     * Executes the target project with the specified execution mode and options.
+     */
+    public BuildResult runBuild(Path projectPath, ExecutionMode mode, ExecutionOptions options) {
+        BuildExecutor executor;
+        if (mode == ExecutionMode.DOCKER) {
+            DockerBuildExecutor dockerExecutor = new DockerBuildExecutor();
+            if (!dockerExecutor.isDockerAvailable()) {
+                System.out.println("Docker not available. Falling back to local execution.");
+                executor = new LocalBuildExecutor();
+            } else {
+                executor = dockerExecutor;
             }
+        } else {
+            executor = new LocalBuildExecutor();
+        }
 
-            boolean isWindows = System.getProperty("os.name").toLowerCase().contains("win");
-            String wrapperName = isWindows ? "gradlew.bat" : "gradlew";
+        ExecutionResult execResult = executor.execute(projectPath, options);
 
-            Path actualProjectPath = projectPath;
-            if (!Files.exists(actualProjectPath.resolve(wrapperName))) {
-                Path nested = actualProjectPath.resolve(actualProjectPath.getFileName().toString());
-                if (Files.exists(nested.resolve(wrapperName))) {
-                    actualProjectPath = nested;
-                    System.out.println("Auto-detected nested project folder: " + actualProjectPath);
-                }
-            }
-
-            Path wrapperPath = actualProjectPath.resolve(wrapperName).toAbsolutePath();
-            if (!Files.exists(wrapperPath)) {
-                System.out.println("ERROR: " + wrapperName + " not found in: " + actualProjectPath);
-                return new BuildResult(false, 0, 0, 0, 0, wrapperName + " not found in target project.");
-            }
-
-            System.out.println("Target project found: " + actualProjectPath);
-            System.out.println("Wrapper executable: " + wrapperPath);
-
-            // Construct process arguments
-            List<String> command = new ArrayList<>();
-            if (isWindows) {
-                command.add("cmd.exe");
-                command.add("/c");
-            }
-            command.add(wrapperPath.toString());
-            command.add("test");
-            command.add("--console=plain");
-
-            ProcessBuilder processBuilder = new ProcessBuilder(command);
-            processBuilder.directory(actualProjectPath.toFile());
-            processBuilder.redirectErrorStream(true);
-
-            System.out.println();
-            System.out.println("Running: " + String.join(" ", command));
-            System.out.println("Working directory: " + actualProjectPath);
-            System.out.println();
-
-            Process process = processBuilder.start();
-
-            BufferedReader reader = new BufferedReader(
-                    new InputStreamReader(process.getInputStream())
-            );
-
-            String line;
-            while ((line = reader.readLine()) != null) {
-                System.out.println(line);
-                output.append(line).append(System.lineSeparator());
-            }
-
-            int exitCode = process.waitFor();
-            success = (exitCode == 0);
-
-            System.out.println();
-            System.out.println("Gradle exit code: " + exitCode);
-            System.out.println("Build successful: " + success);
-
-            long durationMillis = System.currentTimeMillis() - startTime;
+        if (execResult.getTestResultsDirectory() != null) {
             GradleTestResultParser parser = new GradleTestResultParser();
-            return parser.parse(actualProjectPath, success, durationMillis, output.toString());
-
-        } catch (Exception e) {
-            System.out.println("ERROR: Could not start the build process.");
-            e.printStackTrace();
-            output.append(e.getMessage()).append(System.lineSeparator());
-
-            long durationMillis = System.currentTimeMillis() - startTime;
-            return new BuildResult(false, 0, 0, 0, durationMillis, output.toString());
+            return parser.parse(
+                    execResult.getTestResultsDirectory(),
+                    execResult.isSuccess(),
+                    execResult.getDurationMillis(),
+                    execResult.getRawOutput()
+            );
+        } else {
+            return new BuildResult(
+                    execResult.isSuccess(),
+                    0,
+                    0,
+                    0,
+                    execResult.getDurationMillis(),
+                    execResult.getRawOutput()
+            );
         }
     }
 }
