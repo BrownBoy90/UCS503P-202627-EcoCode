@@ -64,3 +64,10 @@ tasks.register('runM10Test', JavaExec) {
     classpath = sourceSets.main.runtimeClasspath
     mainClass = 'com.ecocode.benchmark.BenchmarkMain'
 }
+
+tasks.register('runM11Test', JavaExec) {
+    group = 'application'
+    description = 'Runs the M11 ProfilingMain JFR profiler demo'
+    classpath = sourceSets.main.runtimeClasspath
+    mainClass = 'com.ecocode.profiling.ProfilingMain'
+}
