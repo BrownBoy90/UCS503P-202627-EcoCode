@@ -18,6 +18,10 @@ dependencies {
     // method, type) actually refers to in the wider project.
     implementation 'com.github.javaparser:javaparser-symbol-solver-core:3.28.2'
 
+    // H2 Database — lightweight in-memory SQL database for real zero-config
+    // database execution in M12 database analysis benchmarks, tests, and demos.
+    implementation 'com.h2database:h2:2.3.232'
+
     // JUnit 5 BOM (Bill of Materials) — ensures all JUnit 5 libraries we pull in
     // use compatible versions automatically.
     // NOTE: JUnit 6 does NOT exist. Only use 5.x versions here.
@@ -70,4 +74,11 @@ tasks.register('runM11Test', JavaExec) {
     description = 'Runs the M11 ProfilingMain JFR profiler demo'
     classpath = sourceSets.main.runtimeClasspath
     mainClass = 'com.ecocode.profiling.ProfilingMain'
+}
+
+tasks.register('runM12Test', JavaExec) {
+    group = 'application'
+    description = 'Runs the M12 DatabaseMain database analysis demo'
+    classpath = sourceSets.main.runtimeClasspath
+    mainClass = 'com.ecocode.db.DatabaseMain'
 }
