@@ -57,3 +57,10 @@ tasks.register('runM9Test', JavaExec) {
     classpath = sourceSets.main.runtimeClasspath
     mainClass = 'com.ecocode.build.M9TestMain'
 }
+
+tasks.register('runM10Test', JavaExec) {
+    group = 'application'
+    description = 'Runs the M10 BenchmarkMain benchmark demo'
+    classpath = sourceSets.main.runtimeClasspath
+    mainClass = 'com.ecocode.benchmark.BenchmarkMain'
+}
