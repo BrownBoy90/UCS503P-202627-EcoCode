@@ -1,4 +1,4 @@
-package com.ecocode.analyzer.rules;
+﻿package com.ecocode.analyzer.rules;
 
 import com.ecocode.analyzer.CallGraph;
 import com.ecocode.analyzer.ProjectModel;
@@ -13,11 +13,11 @@ public class EC102_StringConcatInLoop implements EcoRule {
     public String getRuleId() { return "EC102"; }
 
     @Override
-    public String getName() { return "Accumulating String Concatenation in Loop"; }
+    public String getName() { return "String Concatenation in Loop"; }
 
     @Override
     public String getDescription() {
-        return "A String value is repeatedly accumulated inside a loop, which can create many temporary String objects.";
+        return "Performs String concatenation ('+' or '+=') inside a loop, creating O(N^2) temporary String allocations.";
     }
 
     @Override
@@ -37,12 +37,13 @@ public class EC102_StringConcatInLoop implements EcoRule {
             issue.setClassName(event.className);
             issue.setMethodName(event.methodName);
             issue.setCallPath(event.className + "#" + event.methodName);
-            issue.setExplanation("Accumulating String concatenation inside loop at line " + event.lineNumber + ": " + event.expression);
-            issue.setRecommendation("Use StringBuilder/StringJoiner when the same String is accumulated across iterations.");
-            issue.setTradeOffs("The alternative is slightly more verbose but avoids repeatedly copying the accumulated String contents.");
+            issue.setExplanation("String concatenation inside loop at line " + event.lineNumber + ": " + event.expression);
+            issue.setRecommendation("Use StringBuilder or StringJoiner inside loop body.");
+            issue.setTradeOffs("Slightly more verbose code, but drastically reduces heap allocations and GC pressure.");
             issues.add(issue);
         }
 
         return issues;
     }
 }
+
