@@ -1,4 +1,4 @@
-package com.ecocode.analyzer.rules;
+﻿package com.ecocode.analyzer.rules;
 
 import com.ecocode.analyzer.CallGraph;
 import com.ecocode.analyzer.MethodCallInfo;
@@ -54,3 +54,4 @@ public class EC104_UnboundedCollection implements EcoRule {
         return issues;
     }
 }
+
